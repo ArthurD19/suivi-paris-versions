@@ -2487,7 +2487,7 @@ function explicationTelephone(relie = false) {
   </details>`;
 }
 function blocSynchro(sy) {
-  const autre = etat.app.mobile ? "l'ordinateur" : "l'iPhone";
+  const autre = etat.app.mobile ? "l'ordinateur" : "tes autres appareils";
   const statut = sy.actif ? `<p class="statut-synchro ${sy.erreur ? "ko" : "ok"}">${sy.erreur ? `⚠ ${esc(sy.erreur)}`
     : `● Synchronisée · envoyée le ${esc(quandSynchro(sy.envoye_le))} · reçue de ${autre} le ${esc(quandSynchro(sy.recu_le))}`}</p>` : "";
   let corps;
@@ -2501,12 +2501,16 @@ function blocSynchro(sy) {
   else if (!sy.actif) corps = `${explicationTelephone()}
     <p class="discret" style="margin:0 0 8px"><b>Étape 3</b> : colle ici le jeton GitHub (<code>ghp_…</code>), puis <b>Activer</b>.</p>
     <form class="actions" id="form-synchro"><input class="saisie" name="jeton" placeholder="ghp_…" autocomplete="off" aria-label="Jeton GitHub" style="flex:1;min-width:0">
-      <button class="bouton" type="submit">Activer</button></form>`;
+      <button class="bouton" type="submit">Activer</button></form>
+    <details class="guide-telephone" style="margin-top:12px"><summary>Déjà activée sur un autre de tes ordinateurs ?</summary>
+      <p class="discret" style="margin:8px 0">Sur cet autre ordinateur : <b>Mes données → Copier le code de liaison</b>, puis colle-le ici. Les deux ordinateurs et l'iPhone partagent alors les mêmes paris. N'active pas de jeton ici : ça créerait une autre synchronisation.</p>
+      <form class="actions" id="form-rejoindre"><input class="saisie" name="code" placeholder="SP1-…" autocomplete="off" aria-label="Code de liaison de l'autre ordinateur" style="flex:1;min-width:0">
+        <button class="bouton" type="submit">Rejoindre</button></form></details>`;
   else corps = `${!etat.app.mobile && sy.code ? `${explicationTelephone(true)}<div class="liaison"><div>
       <p class="discret" style="margin:0 0 8px">Le <b>code de liaison</b> relie un appareil à ta synchronisation : à coller dans l'appli iPhone (étape 5 du guide) et dans l'extension Orion (étape 6). Il donne accès à tes paris : ne le partage avec personne.</p>
       <div class="actions" style="margin:0"><button type="button" class="bouton" data-copier-code>Copier le code de liaison</button></div></div></div>` : ""}
     <div class="actions"><button type="button" class="bouton secondaire" data-synchro-maintenant>Synchroniser maintenant</button>
-      <button type="button" class="bouton fantome danger" data-synchro-couper>${etat.app.mobile ? "Délier" : "Désactiver"}</button></div>`;
+      <button type="button" class="bouton fantome danger" data-synchro-couper>${etat.app.mobile ? "Délier" : sy.autre_pc ? "Retirer cet ordinateur" : "Désactiver"}</button></div>`;
   return `<section class="panneau" id="synchro">
     <h2 style="margin-bottom:8px">Avec ${etat.app.mobile ? "l'ordinateur" : "l'iPhone"}</h2>${statut}${corps}</section>`;
 }
@@ -2519,6 +2523,17 @@ function brancherSynchro(main, sy, recharger) {
     try {
       await api("/api/synchro", { methode: "POST", corps: etat.app.mobile ? { code: form.code.value } : { jeton: form.jeton.value } });
       toast(etat.app.mobile ? "iPhone lié à l'ordinateur" : "Synchronisation activée : copie le code de liaison sur l'iPhone");
+      recharger();
+    } catch (err) { toast(err.message, true); b.disabled = false; }
+  });
+  const rejoindre = $("#form-rejoindre", main);
+  if (rejoindre) rejoindre.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const b = $("button", rejoindre);
+    b.disabled = true;
+    try {
+      await api("/api/synchro", { methode: "POST", corps: { code: rejoindre.code.value } });
+      toast("Ordinateur relié : tes paris arrivent dans quelques secondes");
       recharger();
     } catch (err) { toast(err.message, true); b.disabled = false; }
   });

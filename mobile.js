@@ -138,18 +138,28 @@ def repondre(methode, chemin, requete, brut):
     const r = await servir(methode, new URL(chemin, location.href), corps === undefined ? null : JSON.stringify(corps));
     return r;
   }
-  async function cycleSynchro() {
+  /* La base entière part au plus toutes les 10 minutes (chaque page lue par l'extension la change : un envoi à chaque
+     fois fait vite atteindre la limite de GitHub) ; « Synchroniser maintenant » l'envoie tout de suite. Après un refus
+     de GitHub pour trop d'appels, plus rien pendant 15 minutes : réessayer prolonge la pause. */
+  const ENVOI_BASE_MIN = 10 * 60 * 1000, PAUSE_LIMITE = 15 * 60 * 1000;
+  async function cycleSynchro(forcer = false) {
     let cfg = lireCfg();
     if (!cfg.g) return;
+    if (!forcer && cfg.pause && Date.now() < cfg.pause) throw new Error(`GitHub limite les synchronisations : nouvel essai après ${new Date(cfg.pause).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, rien n'est perdu`);
     const g = await github(cfg, "GET", `/gists/${cfg.g}`);
-    const f = (g.files || {})[FICHIER_PC];
-    if (f && f.content !== "vide" && f.raw_url !== cfg.pc) {
+    // Les bases des ordinateurs : celui qui a créé la synchronisation (FICHIER_PC) et ceux qui l'ont rejointe
+    // (suivi-paris-pc-xxxxxx.bin, suivi_paris/synchro.py).
+    const pcs = { ...(cfg.pcs || {}) };
+    if (cfg.pc && !pcs[FICHIER_PC]) pcs[FICHIER_PC] = cfg.pc;  // réglage d'avant la synchronisation à plusieurs PC
+    for (const [nom, f] of Object.entries(g.files || {}).sort()) {
+      if (!/^suivi-paris-pc(-[0-9a-f]{6})?\.bin$/.test(nom) || f.content === "vide" || f.raw_url === pcs[nom]) continue;
       const texte = f.truncated ? await (await fetchReseau(f.raw_url)).text() : f.content;
       const base = await dechiffrer(cfg, texte);
       const r = await local("POST", "/api/fusionner", { base: enBase64(base) });
       if (!r.ok) throw new Error((await r.json()).erreur || "fusion impossible");
       const bilan = await r.json();
-      cfg = garderCfg({ pc: f.raw_url, recu_le: new Date().toISOString(), pc_vu_le: g.updated_at });
+      pcs[nom] = f.raw_url;
+      cfg = garderCfg({ pcs, recu_le: new Date().toISOString(), pc_vu_le: g.updated_at });
       if (bilan.paris_nouveaux || bilan.paris_mis_a_jour || bilan.comptes_nouveaux || bilan.mouvements_nouveaux) {
         window.dispatchEvent(new CustomEvent("suivi-paris-synchro", { detail: bilan }));
       }
@@ -157,7 +167,8 @@ def repondre(methode, chemin, requete, brut):
     await viderBoite(cfg, g);
     const base = new Uint8Array(await (await local("GET", "/api/sauvegarde.db")).arrayBuffer());
     const empreinte = enBase64(new Uint8Array(await crypto.subtle.digest("SHA-256", base)));
-    if (empreinte !== cfg.empreinte) {
+    const recent = cfg.envoye_le && Date.now() - new Date(cfg.envoye_le).getTime() < ENVOI_BASE_MIN;
+    if (empreinte !== cfg.empreinte && (forcer || !recent)) {
       await github(cfg, "PATCH", `/gists/${cfg.g}`, { files: { [FICHIER_IPHONE]: { content: await chiffrer(cfg, base) } } });
       cfg = garderCfg({ empreinte, envoye_le: new Date().toISOString() });
     }
@@ -210,9 +221,12 @@ def repondre(methode, chemin, requete, brut):
     await github(cfg, "PATCH", `/gists/${cfg.g}`, { files: fichiers });
     window.dispatchEvent(new CustomEvent("suivi-paris-synchro", { detail: { paris_nouveaux: nouveaux, paris_mis_a_jour: 0, boite: traitees.size } }));
   }
-  function synchroniser() {
+  function synchroniser(forcer = false) {
     if (!lireCfg().g || synchroEnCours) return synchroEnCours;
-    synchroEnCours = cycleSynchro().then(() => { erreurSynchro = null; }, (e) => { erreurSynchro = String(e.message || e); })
+    synchroEnCours = cycleSynchro(forcer).then(() => { erreurSynchro = null; garderCfg({ pause: 0 }); }, (e) => {
+      erreurSynchro = String(e.message || e);
+      if (/limite/i.test(erreurSynchro) && !(lireCfg().pause > Date.now())) garderCfg({ pause: Date.now() + PAUSE_LIMITE });
+    })
       .finally(() => { synchroEnCours = null; });
     return synchroEnCours;
   }
@@ -241,7 +255,7 @@ def repondre(methode, chemin, requete, brut):
       try { localStorage.removeItem("synchro"); } catch { /* rien */ }
       garderCfg(lien);
     }
-    await synchroniser();
+    await synchroniser(true);  // « Synchroniser maintenant », ou une nouvelle liaison : tout part, pause levée
     return erreurSynchro ? json({ erreur: `Synchronisation : ${erreurSynchro}` }, 400) : json(etatSynchro());
   }
 
