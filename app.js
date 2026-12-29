@@ -50,6 +50,7 @@ const SPORTS = {
   "Hockey sur glace": ["🏒", "#7A8CA8"], Rugby: ["🏉", "#8B5E3C"], Handball: ["🤾", "#A35BE0"], Judo: ["🥋", "#6B7280"], Rallye: ["🚗", "#B7791F"],
   "Volley-ball": ["🏐", "#F2994A"], "Football américain": ["🏈", "#9C6644"], Boxe: ["🥊", "#D64545"],
   Biathlon: ["🎯", "#2D9CDB"], "Ski alpin": ["⛷️", "#3BA3D9"], "Ski de fond": ["🎿", "#56CCF2"],
+  "Saut à ski": ["🎿", "#4A7FD6"], "Combiné nordique": ["🎿", "#7C8FE0"], "Ski cross": ["⛷️", "#1F9BB5"], Natation: ["🏊", "#0E9AA7"],
   Combiné: ["🧩", "#5B3DF5"], "Multi-sports": ["🧩", "#5B3DF5"], Autre: ["🎯", "#A7A3BF"], Inconnu: ["🎯", "#A7A3BF"],
 };
 const sportEmoji = (s) => (SPORTS[s] || SPORTS.Autre)[0];
@@ -1141,7 +1142,7 @@ const GUIDE = {
   olybet: { paris: "<b>Historique des paris</b>, puis clique sur chaque pari", solde: "À chaque visite", mvts: PAS_LU },
   bwin: { paris: "<i>Mes paris</i> → <b>Ouvert</b>, <b>Évalué</b> (l'extension lit 90 jours par 90 jours)", solde: "À chaque visite", mvts: PAS_LU },
   sportaza: { paris: "<i>Mes paris</i> → <b>Calculé</b>, <b>Ouvrir</b> (l'extension ouvre chaque pari)", solde: "À chaque visite (« Solde réel »)", mvts: { ou: "<b>Historique des transactions</b>, filtres <i>Dépôt</i> et <i>Retraits</i>" } },
-  pokerstars: { paris: "<i>Mes paris</i> → <b>Terminés</b>, puis <b>En cours</b>", solde: "À chaque visite", mvts: { ou: "<i>Dépôts et retraits</i> → <b>Historique des transactions</b>" } },
+  pokerstars: { paris: "<i>Mes mises</i> → <b>Fermées</b> et <b>Ouvertes</b>, puis <b>Voir le détail</b>", solde: "À chaque visite", mvts: { ou: "<i>Dépôts et retraits</i> → <b>Historique des transactions</b>" } },
   netbet: { paris: "<i>Mes paris</i> → <b>Paris terminés</b>, page après page", solde: "À chaque visite (« Réel »)", mvts: PAS_LU },
 };
 const MODES = { auto: ["Automatique", "ok"], main: ["À la main", "main"], ac: ["Par AsianConnect", "ac"] };
@@ -1380,7 +1381,7 @@ function afficherVerification() {
   const aEnregistrer = a.bilan["nouveau"] + a.bilan["mis à jour"];
   const statutBadge = (l) => {
     if (l.autre_compte) return `<span class="badge alerte" title="Déjà rattaché au compte ${esc(l.autre_compte)}">Compte ${esc(l.autre_compte)}</span>`;
-    return { "nouveau": `<span class="badge nouveau">Nouveau</span>`, "mis à jour": `<span class="badge maj">Mis à jour</span>`, "déjà connu": `<span class="badge connu">Déjà connu</span>` }[l.statut];
+    return { "nouveau": `<span class="badge nouveau">Nouveau</span>`, "mis à jour": `<span class="badge maj">Mis à jour</span>`, "déjà connu": `<span class="badge connu">Déjà connu</span>`, "supprimé": `<span class="badge connu">Supprimé</span>` }[l.statut];
   };
   if (!compteOk) {
     const champ = $(`form[data-bookmaker="${a.bookmaker}"] input`);
