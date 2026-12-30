@@ -4,7 +4,7 @@
    EMPREINTE (mise par outils/mobile.py) change dès qu'un fichier de l'appli change, même sans nouveau numéro de
    version : ce fichier change donc lui aussi, le téléphone installe la nouvelle version et jette l'ancienne. Python
    (Pyodide, ~30 Mo) a son propre cache, gardé tant que sa version ne change pas. */
-const EMPREINTE = "1.6.7-7496cd49ef91";
+const EMPREINTE = "1.6.8-134362481e05";
 const CACHE = `suivi-paris-${EMPREINTE}`;
 const CACHE_PYTHON = "suivi-paris-pyodide-0.27.2";
 
