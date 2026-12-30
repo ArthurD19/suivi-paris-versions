@@ -2597,6 +2597,11 @@ async function pageDonnees(main) {
         ${etat.app.developpement ? `<p class="note" style="margin:0">Copie de développement : mets-la à jour avec <code>git pull</code>.</p>`
           : `<div class="actions" style="margin-top:0"><button type="button" class="bouton secondaire" id="chercher-maj">Rechercher une mise à jour</button></div><div id="maj"></div>`}
       </section>`}
+      <section class="panneau" id="rappel">
+        <h2 style="margin-bottom:8px">Rappel du dimanche</h2>
+        <p class="discret" style="margin:0 0 14px">Une notification chaque dimanche à 20 h pour actualiser ton suivi : elle vient du calendrier de ${etat.app.mobile ? "ton iPhone" : "ton ordinateur ou de ton téléphone"}. Touche le bouton, puis <b>Ajouter</b>. L'heure se change ensuite dans le calendrier, et supprimer l'événement arrête le rappel.</p>
+        <div class="actions" style="margin-top:0"><a class="bouton secondaire" href="https://arthurd19.github.io/suivi-paris-versions/rappel-dimanche.ics" target="_blank" rel="noopener">Ajouter le rappel au calendrier</a></div>
+      </section>
       <section class="panneau">
         <h2 style="margin-bottom:8px">Affichage</h2>
         <p class="discret" style="margin:0 0 14px">Thème clair ou sombre ; « Auto » suit le réglage de ton ordinateur ou de ton téléphone.</p>

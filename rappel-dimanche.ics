@@ -1,0 +1,23 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Suivi Paris//Rappel//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:rappel-dimanche@suivi-paris
+DTSTAMP:20261229T000000Z
+DTSTART:20270103T200000
+DURATION:PT15M
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:Actualiser mon suivi de paris
+DESCRIPTION:1. Orion : ouvre tes paris (en cours et terminés) sur cha
+ que site.\n2. Touche « Envoyer vers l'appli ».\n3. Ouvre l'appli Su
+ ivi Paris.
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:PT0S
+DESCRIPTION:Actualiser mon suivi de paris
+END:VALARM
+END:VEVENT
+END:VCALENDAR

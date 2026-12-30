@@ -184,6 +184,7 @@ def repondre(methode, chemin, requete, brut):
   /* La boîte : les pages que l'extension (Orion sur l'iPhone, ou Chrome sans l'appli de l'ordinateur) a déposées,
      chiffrées. Enregistrées ici comme si l'extension les envoyait, puis retirées (sauf compte à choisir). */
   const FICHIER_BOITE = "suivi-paris-boite.bin";
+  const BOITES = /^suivi-paris-boite(-[0-9a-z]+)?\.bin$/;  // un fichier par envoi depuis l'extension 1.32 (synchro.py)
   const FICHIER_ACCUSES = "suivi-paris-accuses.bin";
   const ROUTES_BOITE = { page: "/api/extension/importer", solde: "/api/extension/solde", mouvements: "/api/extension/mouvements" };
   async function lirePages(cfg, f) {
@@ -192,7 +193,10 @@ def repondre(methode, chemin, requete, brut):
     return JSON.parse(new TextDecoder().decode(await dechiffrer(cfg, texte)));
   }
   async function viderBoite(cfg, g) {
-    const pages = await lirePages(cfg, (g.files || {})[FICHIER_BOITE]);
+    const pages = [];
+    for (const [nom, f] of Object.entries(g.files || {}).sort(([a], [b]) => (a < b ? -1 : 1))) {
+      if (BOITES.test(nom)) pages.push(...await lirePages(cfg, f).catch(() => []));  // un envoi illisible ne bloque pas les autres
+    }
     if (!pages.length) return;
     const traitees = new Set();
     const accuses = [];  // ce que l'appli a fait de chaque page, lu par l'extension (suivi-paris-accuses.bin)
@@ -211,9 +215,16 @@ def repondre(methode, chemin, requete, brut):
     }
     if (!traitees.size) return;
     const g2 = await github(cfg, "GET", `/gists/${cfg.g}`);  // relue : l'extension a pu déposer entre-temps
-    const reste = (await lirePages(cfg, (g2.files || {})[FICHIER_BOITE])).filter((p) => !traitees.has(p.id));
-    const contenu = reste.length ? await chiffrer(cfg, new TextEncoder().encode(JSON.stringify(reste))) : "vide";
-    const fichiers = { [FICHIER_BOITE]: { content: contenu } };
+    const fichiers = {};
+    for (const [nom, f] of Object.entries(g2.files || {})) {
+      if (!BOITES.test(nom)) continue;
+      const actuelles = await lirePages(cfg, f).catch(() => []);
+      const reste = actuelles.filter((p) => !traitees.has(p.id));
+      if (reste.length === actuelles.length) continue;
+      // Tout lu : le fichier de cet envoi est supprimé (l'ancienne boîte, elle, est marquée « vide »).
+      fichiers[nom] = reste.length ? { content: await chiffrer(cfg, new TextEncoder().encode(JSON.stringify(reste))) }
+        : nom === FICHIER_BOITE ? { content: "vide" } : null;
+    }
     try {  // les accusés : un souci de lecture ne bloque pas la boîte
       const anciens = await lirePages(cfg, (g2.files || {})[FICHIER_ACCUSES]);
       fichiers[FICHIER_ACCUSES] = { content: await chiffrer(cfg, new TextEncoder().encode(JSON.stringify([...accuses, ...anciens].slice(0, 60)))) };
