@@ -2562,6 +2562,7 @@ window.addEventListener("suivi-paris-synchro", (e) => {
   if (!document.querySelector("dialog[open]")) { etat.dejaAnime = false; router(); }
 });
 
+const RAPPEL = "https://arthurd19.github.io/suivi-paris-versions/rappel-dimanche.ics";
 async function pageDonnees(main) {
   await chargerEtat();
   const imports = await api("/api/imports");
@@ -2599,8 +2600,14 @@ async function pageDonnees(main) {
       </section>`}
       <section class="panneau" id="rappel">
         <h2 style="margin-bottom:8px">Rappel du dimanche</h2>
-        <p class="discret" style="margin:0 0 14px">Une notification chaque dimanche à 20 h pour actualiser ton suivi : elle vient du calendrier de ${etat.app.mobile ? "ton iPhone" : "ton ordinateur ou de ton téléphone"}. Touche le bouton, puis <b>Ajouter</b>. L'heure se change ensuite dans le calendrier, et supprimer l'événement arrête le rappel.</p>
-        <div class="actions" style="margin-top:0"><a class="bouton secondaire" href="https://arthurd19.github.io/suivi-paris-versions/rappel-dimanche.ics" target="_blank" rel="noopener">Ajouter le rappel au calendrier</a></div>
+        ${/* Dans l'appli de l'écran d'accueil, iOS ouvre un .ics sur une page blanche : « webcal » passe droit au calendrier. */""}
+        <p class="discret" style="margin:0 0 14px">Une notification chaque dimanche à 20 h pour actualiser ton suivi : elle vient du calendrier de ${etat.app.mobile
+          ? `ton iPhone. Touche le bouton, puis <b>S'abonner</b>, en laissant les alertes. Rien ne s'ouvre ? Copie le lien et colle-le dans <b>Safari</b>, puis <b>Ajouter</b>.`
+          : `ton ordinateur ou de ton téléphone. Touche le bouton, puis <b>Ajouter</b>. L'heure se change ensuite dans le calendrier.`} Le supprimer du calendrier arrête le rappel.</p>
+        <div class="actions" style="margin-top:0">${etat.app.mobile
+          ? `<a class="bouton secondaire" href="${RAPPEL.replace("https:", "webcal:")}">Ajouter le rappel au calendrier</a>
+            <button type="button" class="bouton secondaire" id="copier-rappel">Copier le lien</button>`
+          : `<a class="bouton secondaire" href="${RAPPEL}" target="_blank" rel="noopener">Ajouter le rappel au calendrier</a>`}</div>
       </section>
       <section class="panneau">
         <h2 style="margin-bottom:8px">Affichage</h2>
@@ -2627,6 +2634,10 @@ async function pageDonnees(main) {
     </div>`;
   brancherMontrer(main);
   $$("[data-theme-choix]", main).forEach((bt) => bt.addEventListener("click", () => choisirTheme(bt.dataset.themeChoix)));
+  const lienRappel = $("#copier-rappel", main);
+  if (lienRappel) lienRappel.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(RAPPEL); toast("Lien copié : colle-le dans Safari"); } catch { toast("Copie impossible", true); }
+  });
   const chercher = $("#chercher-maj", main);
   if (chercher) chercher.addEventListener("click", () => chercherMiseAJour(chercher, $("#maj", main)));
   if (chercher && /[?&]maj=1/.test(location.hash)) { chercherMiseAJour(chercher, $("#maj", main)); $("#version", main).scrollIntoView({ block: "center" }); }
